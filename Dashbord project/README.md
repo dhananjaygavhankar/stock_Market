@@ -75,15 +75,17 @@ This system enforces a **strictly deterministic two-stage gate** where no trade 
 ## 3. System Architecture & Folder Layout
 
 ```text
-D:\Work\zerodha-mcp/
+./Dashbord project/
 ├── .env.example                               # Multi-broker environment template
-├── requirements.txt                           # Pinned production requirements
+├── requirements.txt                           # Pinned Python + ML requirements
 ├── README.md                                  # This master manual
-├── cli.py                                     # Command-line interface (seed, audit, backtest, serve)
-├── run_dashboard.py                           # Streamlit bootstrap launcher
+├── cli.py                                     # CLI: seed, audit, backtest, predict, portfolio, screen, serve
+├── run_dashboard.py                           # Streamlit launcher (auto-prefers root .venv)
+├── src/index.ts                               # Zerodha + Yahoo Finance MCP server
 ├── config/
 │   ├── __init__.py
-│   └── settings.py                            # Multi-broker configuration (SAHI|UPSTOX|ZERODHA)
+│   ├── settings.py                            # Multi-broker configuration (relative .env lookup)
+│   └── stock_ai_settings.py                   # Stock AI horizons, Gemini/Ollama & NSE universe
 ├── database/
 │   ├── __init__.py
 │   ├── connection.py                          # SQLAlchemy engine & session pool (SQLite / Postgres)
@@ -93,10 +95,19 @@ D:\Work\zerodha-mcp/
 ├── core/
 │   ├── __init__.py
 │   ├── tick_engine.py                         # Strict tick rounding (0.0025 CDS / 0.05 NSE) & PnL
-│   ├── indicators.py                          # 14-period DMI/ADX, Classical Pivots, VWAP, ATR, Bands
+│   ├── indicators.py                          # 14-period DMI/ADX, Pivots, Session VWAP, Wilder ATR
 │   ├── regime_engine.py                       # Regime classifier (Trending, Choppy, Breakout, Squeeze)
 │   ├── risk_manager.py                        # Exposure limits, capital protection, stepped trailing SL
-│   └── order_flow.py                          # Level-2 depth imbalance & futures spot basis
+│   ├── order_flow.py                          # Level-2 depth imbalance & futures spot basis
+│   └── quant_bridge.py                        # Shared bridge to `Python logic/` analytics engine
+├── stock_ai/
+│   ├── __init__.py
+│   ├── data_provider.py                       # 5y OHLCV, Nifty/VIX, fundamentals, news, holdings
+│   ├── feature_engine.py                      # 40 causal equity features & horizon targets
+│   ├── ml_predictor.py                        # Logistic + HistGB + LightGBM walk-forward ML
+│   └── ai_agent.py                            # Hybrid Gemini / Ollama / deterministic stock analyst
+├── tests/
+│   └── test_fixes_and_stock_ai.py             # Offline pytest suite
 ├── integrations/
 │   ├── __init__.py
 │   ├── base_broker.py                         # Abstract Base Broker interface
@@ -130,7 +141,8 @@ D:\Work\zerodha-mcp/
 │       ├── 1_Live_Trading_Copilot.py          # Live broker audit, 4-pillar scorecard & execution
 │       ├── 2_Backtest_Analytics.py            # Backtest engine & interactive analytics
 │       ├── 3_Strategy_Lab.py                  # Multi-strategy benchmarks & Monte Carlo simulation
-│       └── 4_System_Health.py                 # Broker status, Gemini latency & DB table diagnostics
+│       ├── 4_System_Health.py                 # Broker status, Gemini/Ollama & DB table diagnostics
+│       └── 5_Stock_AI_Predictor.py            # AI Stock Rise/Fall Predictor, Portfolio & Screener
 └── docs/
     ├── installation_guide.md                  # Complete installation guide
     ├── windows_setup_guide.md                 # Windows PowerShell execution policy & UTF-8 guide
@@ -155,26 +167,23 @@ D:\Work\zerodha-mcp/
    $env:PYTHONIOENCODING = "utf-8"
    [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
    ```
-3. Navigate to the project root:
+3. Open PowerShell in the repository root (the parent folder of `./Dashbord project`):
+4. Create and activate the virtual environment at `./.venv`:
    ```powershell
-   cd D:\Work\zerodha-mcp
-   ```
-4. Create and activate virtual environment:
-   ```powershell
-   python -m venv venv
-   .\venv\Scripts\Activate.ps1
+   python -m venv .venv
+   .\.venv\Scripts\Activate.ps1
    ```
 5. Install dependencies:
    ```powershell
-   pip install -r requirements.txt
+   .\.venv\Scripts\python.exe -m pip install -r "Dashbord project\requirements.txt"
    ```
 
 ### macOS / Linux Setup:
 ```bash
-cd D:/Work/zerodha-mcp
-python3 -m venv venv
-source venv/bin/activate
-pip install -r requirements.txt
+# Run from the repository root (.)
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r "Dashbord project/requirements.txt"
 ```
 
 ---
@@ -243,6 +252,44 @@ Open **`http://localhost:8501`** in your browser.
 3. Adjust Capital, Lots, Friction (₹35/round trip), and Slippage (ticks).
 4. Review the generated **Monthly Heatmap**, **Regime Breakdown**, and **Trade Distribution**.
 5. Download the complete trade log using **📥 Export Trade Log as CSV**.
+
+### Workflow Step 6: AI Stock Rise/Fall Predictor, Portfolio Analyzer & Screener (NSE/BSE)
+Open **`5_Stock_AI_Predictor`** in the Streamlit sidebar (`http://localhost:8501`) or use the CLI:
+
+```powershell
+# Predict 5d / 10d / 20d rise & fall probabilities for any stock
+..\.venv\Scripts\python.exe cli.py predict --symbol RELIANCE --horizons 5,10,20 --backend auto
+
+# Analyze broker demat holdings (or fallback tickers)
+..\.venv\Scripts\python.exe cli.py portfolio --symbols RELIANCE,TCS,HDFCBANK --horizon 10
+
+# Screen NSE universe for rising or falling setups
+..\.venv\Scripts\python.exe cli.py screen --bias RISE --horizon 10 --min-prob 42 --top 5
+```
+
+- **ML Predictor**: Blends `LogisticRegression`, `HistGradientBoostingClassifier`, and `LGBMClassifier` with embargoed `TimeSeriesSplit(gap=horizon_days)` across 40 causal technical, Nifty 50 relative strength, India VIX, and volume accumulation features.
+- **AI Backends**: Supports `auto` (Gemini `gemini-3.5-flash-lite` / `3.8-flash` -> local Ollama `qwen2.5:7b` -> deterministic quant synthesis), `gemini`, `ollama`, and `deterministic`.
+
+---
+
+## 5B. Testing & Verification Commands
+
+Run from the repository root (`.`):
+
+```powershell
+# 1. Offline pytest suite (8 tests covering fixes, equity sizing, ML & relative paths)
+.\.venv\Scripts\python.exe -m pytest "Dashbord project\tests\test_fixes_and_stock_ai.py" -v
+
+# 2. Quantitative analytics suite (12 modules / 13 checks)
+.\.venv\Scripts\python.exe "Python logic\test_engine.py"
+
+# 3. TypeScript MCP server check & build
+cd "Dashbord project"; npm run check; npm run build; cd ..
+
+# 4. Backtest & Stock AI CLI smoke tests
+.\.venv\Scripts\python.exe "Dashbord project\cli.py" backtest --strategy dmi
+.\.venv\Scripts\python.exe "Dashbord project\cli.py" predict --symbol RELIANCE --horizons 5,10,20 --backend auto
+```
 
 ---
 
@@ -425,7 +472,7 @@ Time: 10:15 AM IST | Instrument: USDINR26DECFUT | Capital: ₹8,800
 
 ### Q: How do I trade with real money instead of paper simulation?
 **A**: 
-1. Obtain your daily access token from your broker (see [`docs/kite_setup_guide.md`](file:///D:/Work/zerodha-mcp/docs/kite_setup_guide.md)).
+1. Obtain your daily access token from your broker developer portal and configure it in `.env`.
 2. Set `ENABLE_LIVE_ORDER_ROUTING=true` in `.env`.
 3. The system will route live orders directly to your broker exchange terminal.
 
@@ -434,11 +481,14 @@ Time: 10:15 AM IST | Instrument: USDINR26DECFUT | Capital: ₹8,800
 
 ---
 
-## Documentation Links
-- [Installation Guide](file:///D:/Work/zerodha-mcp/docs/installation_guide.md)
-- [Windows Setup Guide](file:///D:/Work/zerodha-mcp/docs/windows_setup_guide.md)
-- [Kite Setup Guide](file:///D:/Work/zerodha-mcp/docs/kite_setup_guide.md)
-- [Gemini Setup Guide](file:///D:/Work/zerodha-mcp/docs/gemini_setup_guide.md)
-- [Backtesting Guide](file:///D:/Work/zerodha-mcp/docs/backtesting_guide.md)
-- [Streamlit Guide](file:///D:/Work/zerodha-mcp/docs/streamlit_guide.md)
-- [User Guide & Benefits Deep-Dive](file:///D:/Work/zerodha-mcp/docs/user_guide_and_benefits.md)
+## Documentation Links (Relative Paths)
+- [Root Setup & Stock AI Guide](../README.md)
+- [Python Analytics Engine Guide](../Python%20logic/README.md)
+- [Installation Guide](docs/installation_guide.md)
+- [Windows Setup Guide](docs/windows_setup_guide.md)
+- [Gemini Setup Guide](docs/gemini_setup_guide.md)
+- [Backtesting Guide](docs/backtesting_guide.md)
+- [Streamlit Guide](docs/streamlit_guide.md)
+- [User Guide & Benefits Deep-Dive](docs/user_guide_and_benefits.md)
+- [Stock AI Predictor Page](web/pages/5_Stock_AI_Predictor.py) | [ML Predictor](stock_ai/ml_predictor.py) | [AI Analyst Agent](stock_ai/ai_agent.py)
+- [Environment Template](.env.example) | [Requirements](requirements.txt) | [CLI](cli.py)

@@ -26,7 +26,7 @@ Most retail and discretionary algorithmic traders lose capital not because of po
 ## 2. Daily Step-by-Step User Journey
 
 ### Morning Setup (8:45 AM – 9:00 AM IST)
-1. **Open Terminal / PowerShell** in `D:\Work\zerodha-mcp`.
+1. **Open Terminal / PowerShell** in the `./Dashbord project` directory.
 2. **Activate Virtualenv**:
    ```powershell
    .\venv\Scripts\Activate.ps1

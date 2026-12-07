@@ -48,10 +48,10 @@ class StockAnalystAgent:
         ollama_base_url: Optional[str] = None,
         ollama_model: Optional[str] = None,
     ):
-        self.gemini_api_key = gemini_api_key or stock_ai_settings.GEMINI_API_KEY
-        self.gemini_model = gemini_model or stock_ai_settings.GEMINI_MODEL
-        self.ollama_base_url = (ollama_base_url or stock_ai_settings.OLLAMA_BASE_URL).rstrip("/")
-        self.ollama_model = ollama_model or stock_ai_settings.OLLAMA_MODEL
+        self.gemini_api_key = gemini_api_key if gemini_api_key is not None else stock_ai_settings.GEMINI_API_KEY
+        self.gemini_model = gemini_model if gemini_model is not None else stock_ai_settings.GEMINI_MODEL
+        self.ollama_base_url = (ollama_base_url if ollama_base_url is not None else stock_ai_settings.OLLAMA_BASE_URL).rstrip("/")
+        self.ollama_model = ollama_model if ollama_model is not None else stock_ai_settings.OLLAMA_MODEL
 
         self.data_provider = StockDataProvider()
         self.predictor = StockMLPredictor(self.data_provider)

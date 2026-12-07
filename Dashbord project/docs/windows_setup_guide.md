@@ -47,11 +47,10 @@ if sys.platform == "win32":
 
 ## 3. Python Virtual Environment Setup
 
-Navigate to the project root directory:
+Navigate to the repository root directory (`.`):
 ```powershell
-cd D:\Work\zerodha-mcp
-python -m venv venv
-.\venv\Scripts\Activate.ps1
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
 ```
 
 Once activated, your PowerShell prompt will show `(venv)`.

@@ -237,3 +237,41 @@ def test_causal_features_walk_forward_ml_and_agent():
     )
     assert synth["backend_used"] == "deterministic"
     assert "TESTSTOCK" in synth["report_markdown"]
+
+
+def test_runtime_configs_use_relative_paths():
+    for rel_path in ("config/settings.py", "config/stock_ai_settings.py", "src/index.ts"):
+        content = (DASH_ROOT / rel_path).read_text(encoding="utf-8")
+        assert "D:/Work/" not in content
+        assert "D:\\\\Work\\\\" not in content
+
+
+def test_gitignore_covers_env_and_secret_patterns():
+    gitignore = (DASH_ROOT.parent / ".gitignore").read_text(encoding="utf-8")
+    for pattern in (".env", "**/.env", "*.env", ".env.*", "!.env.example", ".venv/", "*.db"):
+        assert pattern in gitignore
+
+
+def test_readmes_and_docs_use_relative_paths():
+    import re
+    from urllib.parse import unquote
+
+    repo_root = DASH_ROOT.parent
+    md_files = [
+        repo_root / "README.md",
+        DASH_ROOT / "README.md",
+        repo_root / "Python logic" / "README.md",
+        *(DASH_ROOT / "docs").glob("*.md"),
+    ]
+    for md in md_files:
+        text = md.read_text(encoding="utf-8")
+        assert "D:\\Work\\" not in text, f"Absolute Windows path found in {md}"
+        assert "D:/Work/" not in text, f"Absolute path found in {md}"
+        for target in re.findall(r"\]\(([^)#\s]+)\)", text):
+            if target.startswith(("http://", "https://", "mailto:")):
+                continue
+            resolved = (md.parent / unquote(target)).resolve()
+            assert resolved.exists(), f"Broken relative link '{target}' in {md}"
+
+
+

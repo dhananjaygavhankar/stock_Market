@@ -5,6 +5,12 @@ A modular, deterministic, timezone-aware (`Asia/Kolkata`), institutional-grade P
 
 > **Analytical Boundary Notice:** This Python engine is strictly analytical and diagnostic. It calculates indicators, evaluates strategies, audits monetary risk, persists observer/journal states, and runs historical validations. It **cannot independently authorize or submit live broker orders**. Live execution requires explicit per-ticket user approval through a separate Zerodha Kite MCP Execution Controller.
 
+**Related Guides (Relative Links):**
+- [Root Setup & Stock AI README](../README.md)
+- [Dashboard, CLI & Stock AI Predictor README](../Dashbord%20project/README.md)
+- [Master System Prompt V4.0](../GEMINI_USDINR_TRADING_INTELLIGENCE_SYSTEM_V4.md)
+- [Package Exports (`__init__.py`)](__init__.py) | [Verification Suite (`test_engine.py`)](test_engine.py)
+
 ---
 
 ## Table of Contents
@@ -113,7 +119,7 @@ Whenever a market evaluation cycle runs (either manually, on a 1H candle close, 
 
 ## 3. Deep Module-by-Module Technical Reference
 
-### 3.1 `data_validation.py` — Session & Integrity Gate
+### 3.1 [`data_validation.py`](data_validation.py) — Session & Integrity Gate
 
 * **Timezone**: Uses Python standard library `zoneinfo.ZoneInfo("Asia/Kolkata")` (`IST_TZ`). Naive timestamps are localized to IST; foreign timezones are converted to IST.
 * **Supported Exchange Sessions (`SESSION_TIMINGS`)**:
@@ -126,7 +132,7 @@ Whenever a market evaluation cycle runs (either manually, on a 1H candle close, 
   * **Incomplete Candle Pruning**: Checks `current_time < latest_candle_time + timedelta(minutes=expected_timeframe_minutes)` and drops the active unclosed bar when `drop_incomplete=True`.
 * **Key Symbols**: `DataValidator`, `DataValidationError`, `IST_TZ`, `SESSION_TIMINGS`.
 
-### 3.2 `candle_builder.py` — Multi-Timeframe Session Resampling
+### 3.2 [`candle_builder.py`](candle_builder.py) — Multi-Timeframe Session Resampling
 
 * **Timeframe Mapping (`TIMEFRAME_MAP`)**:
   * `15M` (`15min`, 15 mins) — Entry refinement only
@@ -138,14 +144,14 @@ Whenever a market evaluation cycle runs (either manually, on a 1H candle close, 
 * **Completion Metadata**: Every resampled bar includes `close_timestamp` (`min(bar_open + tf_mins, session_end)`) and boolean `is_complete`.
 * **Key Symbols**: `CandleBuilder.resample_to_timeframe()`, `CandleBuilder.build_multitimeframe_bundle()`.
 
-### 3.3 `market_data.py` — Zero-Lookahead Point-in-Time Store
+### 3.3 [`market_data.py`](market_data.py) — Zero-Lookahead Point-in-Time Store
 
 * **Data Ingestion**: `load_from_dataframe()`, `load_from_csv()`, `load_from_sqlite(db_path, table_name)`.
 * **Zero-Lookahead Mechanism (`get_bars(timeframe, as_of=...)`)**:
   When `as_of` is supplied and `close_timestamp` exists, bars are filtered via `target_df["close_timestamp"] <= as_of_ist`. A `1D` candle opened at `09:00` only closes at `17:00`, so querying `get_bars("1D", as_of="... 12:00")` strictly returns prior days' completed candles only.
 * **Key Symbols**: `MarketDataStore`, `get_multitimeframe_snapshot()`, `update_quote()`, `get_latest_quote()`.
 
-### 3.4 `indicators.py` — Wilder & Standard Technical Math
+### 3.4 [`indicators.py`](indicators.py) — Wilder & Standard Technical Math
 
 All indicators are deterministic, vectorized, and computed without future values:
 
@@ -162,7 +168,7 @@ All indicators are deterministic, vectorized, and computed without future values
 
 * **Key Symbols**: `IndicatorEngine`, `calculate_all_indicators(df)`.
 
-### 3.5 `pivots.py` — Floor Pivots, CPR & Fibonacci Levels
+### 3.5 [`pivots.py`](pivots.py) — Floor Pivots, CPR & Fibonacci Levels
 
 Computed exclusively from the **most recent completed** Daily (and optional Weekly) candle (`H, L, C`):
 
@@ -176,7 +182,7 @@ Computed exclusively from the **most recent completed** Daily (and optional Week
   * `WIDE_CPR_RANGEBOUND`: Width % $> 0.15\%$ (signals choppy/range conditions)
 * **Key Symbols**: `PivotEngine.calculate_floor_pivots()`, `PivotEngine.calculate_cpr()`, `PivotEngine.calculate_fibonacci_pivots()`, `PivotEngine.get_latest_pivots()`.
 
-### 3.6 `avwap.py` — Event-Anchored VWAP & Volatility Bands
+### 3.6 [`avwap.py`](avwap.py) — Event-Anchored VWAP & Volatility Bands
 
 $$\text{AVWAP}(t_0, T) = \frac{\sum_{t=t_0}^{T} TP_t \times V_t}{\sum_{t=t_0}^{T} V_t}, \quad TP_t = \frac{H_t + L_t + C_t}{3}$$
 
@@ -188,7 +194,7 @@ $$\sigma_T = \sqrt{\frac{\sum_{t=t_0}^{T} V_t (TP_t - \text{AVWAP}_t)^2}{\sum_{t
   * `calculate_swing_anchored_vwap(df, lookback=50, anchor_type="high"|"low")`: Dynamically finds the highest high or lowest low within `lookback` bars and anchors from there.
   * `get_avwap_metrics(price, avwap_val, avwap_prev)`: Computes exact distance in points/paise, percentage distance, slope, and relative position (`ABOVE_AVWAP`, `BELOW_AVWAP`, `AT_AVWAP`).
 
-### 3.7 `market_regime.py` — 8-State Multi-Timeframe Classifier
+### 3.7 [`market_regime.py`](market_regime.py) — 8-State Multi-Timeframe Classifier
 
 `MarketRegimeEngine.classify_regime(daily_indicators, four_hour_indicators, one_hour_indicators, cpr_info=None)` requires $\ge 20$ bars on Daily and 4H (otherwise cleanly returns `UNCERTAIN`) and evaluates a deterministic hierarchy across the 8 canonical regimes:
 
@@ -201,7 +207,7 @@ $$\sigma_T = \sqrt{\frac{\sum_{t=t_0}^{T} V_t (TP_t - \text{AVWAP}_t)^2}{\sum_{t
 7. `TREND_TRANSITION`: Divergence between Daily and 4H bias, or narrow spread ($< 4.0$) with `ADX >= 20.0`.
 8. `UNCERTAIN`: Insufficient bars or conflicting structural conditions.
 
-### 3.8 `strategy_engine.py` — 8 Canonical Strategies & Scoring Contract
+### 3.8 [`strategy_engine.py`](strategy_engine.py) — 8 Canonical Strategies & Scoring Contract
 
 Each strategy is evaluated independently via `evaluate_strategy(market_data, indicators, instrument, configuration)` or collectively via `evaluate_all_strategies(...)`.
 
@@ -229,7 +235,7 @@ Each strategy is evaluated independently via `evaluate_strategy(market_data, ind
 
 > **Important Note on `risk_amount`**: `evaluate_strategy(...)` intentionally sets `"risk_amount": null` (and uses `None` for any unavailable price). Monetary risk is **only** calculated using verified contract specs and transaction friction inside `risk_engine.py`.
 
-### 3.9 `risk_engine.py` — ₹6,000 Capital Protection & Friction Math
+### 3.9 [`risk_engine.py`](risk_engine.py) — ₹6,000 Capital Protection & Friction Math
 
 * **Default Verified USDINR Contract Specs (`ContractSpecs`)**:
   * `symbol`: `"USDINR26DECFUT"`, `exchange`: `"CDS"`
@@ -260,7 +266,7 @@ $$\text{Net Reward} = \underbrace{|Target_1 - Entry| \times 1000}_{\text{Gross R
 4. `realized_daily_pnl > -₹100.00` AND `realized_daily_pnl - net_risk >= -₹100.00`
 5. `realized_weekly_pnl > -₹200.00`
 
-### 3.10 `backtester.py` — Out-of-Sample & Walk-Forward Validation
+### 3.10 [`backtester.py`](backtester.py) — Out-of-Sample & Walk-Forward Validation
 
 * **Chronological Split (`Backtester.run_backtest`)**: Splits `df_1h` chronologically (default `70%` in-sample / `30%` out-of-sample). Never shuffles time series.
 * **Strict Causal Loop (`_simulate_dataset`)**:
@@ -271,7 +277,7 @@ $$\text{Net Reward} = \underbrace{|Target_1 - Entry| \times 1000}_{\text{Gross R
   5. Deducts exact round-trip `transaction_costs` + `slippage` on close.
 * **Walk-Forward Validation (`WalkForwardValidator`)**: Slides rolling `(train_bars, test_bars)` folds across the historical series and evaluates fold-by-fold stability.
 
-### 3.11 `observer.py` — 17-State Lifecycle & Immutable Versioning
+### 3.11 [`observer.py`](observer.py) — 17-State Lifecycle & Immutable Versioning
 
 * **SQLite Persistence (`observer_state.db`)**: Maintains three tables: `setups`, `recommendation_versions`, and `alerts`.
 * **17 Canonical Setup States (`SetupStatus`)**:
@@ -283,7 +289,7 @@ $$\text{Net Reward} = \underbrace{|Target_1 - Entry| \times 1000}_{\text{Gross R
   ```
 * **Immutability**: Calling `update_setup_version(setup_id, updated_eval, current_ltp, change_summary)` updates the master status while inserting a brand new `version = N + 1` row in `recommendation_versions`—previous recommendations are never overwritten.
 
-### 3.12 `trade_journal.py` — Trade Ledger & Daily/Weekly Circuit Breakers
+### 3.12 [`trade_journal.py`](trade_journal.py) — Trade Ledger & Daily/Weekly Circuit Breakers
 
 * **SQLite Persistence (`trade_journal.db`)**: Maintains `trades`, `daily_snapshots`, and `risk_limit_events`.
 * **Automatic Loss Limit Auditing**: After every `log_trade_exit(...)`, `check_loss_limits()` queries today's and this week's (since Monday IST) closed `net_pnl`:
@@ -293,13 +299,15 @@ $$\text{Net Reward} = \underbrace{|Target_1 - Entry| \times 1000}_{\text{Gross R
 
 ## 4. Practical Execution Workflows (Copy-Paste Examples)
 
-> Run all commands from inside `D:\Work\zerodha-mcp\Python logic` (or add that folder to `sys.path`).
+> Run all commands from the repository root (`.`) or from inside `./Python logic`.
 
 ### Workflow A: Full Live / Point-in-Time Market Audit
 
 ```python
 import sys
-sys.path.insert(0, r"D:\Work\zerodha-mcp\Python logic")
+from pathlib import Path
+_logic_dir = Path("Python logic") if Path("Python logic").exists() else Path(".")
+sys.path.insert(0, str(_logic_dir.resolve()))
 
 import pandas as pd
 from market_data import MarketDataStore
@@ -375,7 +383,9 @@ if best:
 
 ```python
 import sys
-sys.path.insert(0, r"D:\Work\zerodha-mcp\Python logic")
+from pathlib import Path
+_logic_dir = Path("Python logic") if Path("Python logic").exists() else Path(".")
+sys.path.insert(0, str(_logic_dir.resolve()))
 
 from indicators import calculate_all_indicators
 from backtester import Backtester, WalkForwardValidator
@@ -407,7 +417,9 @@ for strat in ["STRATEGY_1", "STRATEGY_2", "STRATEGY_3", "STRATEGY_4",
 
 ```python
 import sys
-sys.path.insert(0, r"D:\Work\zerodha-mcp\Python logic")
+from pathlib import Path
+_logic_dir = Path("Python logic") if Path("Python logic").exists() else Path(".")
+sys.path.insert(0, str(_logic_dir.resolve()))
 
 from risk_engine import RiskEngine
 from trade_journal import TradeJournal
@@ -473,7 +485,7 @@ Do **not** enable live order routing until every gate below is completed and rev
 Run the integrated 13-stage deterministic verification test suite:
 
 ```powershell
-python "D:\Work\zerodha-mcp\Python logic\test_engine.py"
+python "Python logic\test_engine.py"
 ```
 
 ### What `test_engine.py` Verifies

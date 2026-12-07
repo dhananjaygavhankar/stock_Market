@@ -18,10 +18,10 @@ Before installing, ensure your environment meets the minimum requirements:
 
 ## 2. Clone or Navigate to the Project
 
-Open your terminal or PowerShell and navigate to the project root:
+Open your terminal or PowerShell in the `./Dashbord project` directory:
 
-```bash
-cd D:\Work\zerodha-mcp
+```powershell
+cd "Dashbord project"
 ```
 
 ---

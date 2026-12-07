@@ -1,6 +1,7 @@
 import 'dotenv/config';
 import fs from 'fs';
 import path from 'path';
+import { fileURLToPath } from 'url';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { KiteConnect } from 'kiteconnect';
@@ -30,10 +31,13 @@ function createKiteClient(): KiteClient {
   let apiKey = process.env.ZERODHA_API_KEY ?? '';
   let accessToken = process.env.ZERODHA_ACCESS_TOKEN ?? '';
   try {
+    const __dirname = path.dirname(fileURLToPath(import.meta.url));
+    const projectRoot = path.resolve(__dirname, '..');
+    const repoRoot = path.resolve(projectRoot, '..');
     const candidates = [
       path.join(process.cwd(), '.env'),
-      'D:\\Work\\zerodha-mcp\\Dashbord project\\.env',
-      'D:\\Work\\zerodha-mcp\\.env',
+      path.join(projectRoot, '.env'),
+      path.join(repoRoot, '.env'),
     ];
     for (const envPath of candidates) {
       if (fs.existsSync(envPath)) {

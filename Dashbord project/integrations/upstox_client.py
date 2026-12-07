@@ -20,9 +20,9 @@ class UpstoxClient(BaseBroker):
     """Upstox API v2 Gateway Client."""
 
     def __init__(self, api_key: str = None, api_secret: str = None, access_token: str = None):
-        self.api_key = api_key or settings.UPSTOX_API_KEY
-        self.api_secret = api_secret or settings.UPSTOX_API_SECRET
-        self.access_token = access_token or settings.UPSTOX_ACCESS_TOKEN
+        self.api_key = api_key if api_key is not None else settings.UPSTOX_API_KEY
+        self.api_secret = api_secret if api_secret is not None else settings.UPSTOX_API_SECRET
+        self.access_token = access_token if access_token is not None else settings.UPSTOX_ACCESS_TOKEN
         self.base_url = settings.UPSTOX_BASE_URL
         self.last_error: Optional[str] = None
 

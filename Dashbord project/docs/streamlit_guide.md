@@ -6,7 +6,7 @@ Comprehensive manual for navigating, interacting with, and extending the Quantit
 
 ## 1. Launching the Dashboard
 
-From the project root directory (`D:\Work\zerodha-mcp`):
+From the `./Dashbord project` directory:
 
 ```bash
 # Using the bootstrap launcher:

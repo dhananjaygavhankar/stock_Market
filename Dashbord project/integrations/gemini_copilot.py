@@ -16,8 +16,8 @@ class GeminiCopilot:
     """Quantitative AI Analyst for trade validation and confidence scoring."""
 
     def __init__(self, api_key: Optional[str] = None, model: Optional[str] = None):
-        self.api_key = api_key or settings.GEMINI_API_KEY
-        self.model = model or settings.GEMINI_MODEL
+        self.api_key = api_key if api_key is not None else settings.GEMINI_API_KEY
+        self.model = model if model is not None else settings.GEMINI_MODEL
         self._client = None
         self.init_error: Optional[str] = None
 

@@ -1,0 +1,66 @@
+# ==============================================================================
+# Secrets, Environment Files & Credential Notes (NEVER commit to public repos)
+# ==============================================================================
+.env
+**/.env
+*.env
+**/*.env
+.env.*
+**/.env.*
+*.env.local
+*.env.*.local
+!.env.example
+!**/.env.example
+*.pem
+*.key
+*.p12
+*credentials*.json
+*service_account*.json
+*token*.json
+# Excluded while plain-text Kite credentials remain in local notes/guides
+Dashbord project/required details.txt
+Dashbord project/docs/kite_setup_guide.md
+
+# ==============================================================================
+# Python Virtual Environments, Caches & Build Artifacts
+# ==============================================================================
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+build/
+.coverage
+htmlcov/
+
+# ==============================================================================
+# Node / TypeScript Dependencies & Compiled Output
+# ==============================================================================
+node_modules/
+Dashbord project/node_modules/
+Dashbord project/dist/
+npm-debug.log*
+
+# ==============================================================================
+# Databases, ML Model Caches & Runtime Logs
+# ==============================================================================
+*.db
+*.sqlite
+*.sqlite3
+*.log
+*.joblib
+*.pkl
+Dashbord project/stock_ai/models_cache/
+
+# ==============================================================================
+# IDE & OS Files
+# ==============================================================================
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

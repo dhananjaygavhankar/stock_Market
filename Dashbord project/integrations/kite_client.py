@@ -52,9 +52,9 @@ class KiteClient(BaseBroker):
     """Zerodha Kite Connect v3 API Client."""
 
     def __init__(self, api_key: str = None, api_secret: str = None, access_token: str = None):
-        self.api_key = api_key or settings.KITE_API_KEY
-        self.api_secret = api_secret or settings.KITE_SECRET
-        self.access_token = access_token or settings.KITE_ACCESS_TOKEN
+        self.api_key = api_key if api_key is not None else settings.KITE_API_KEY
+        self.api_secret = api_secret if api_secret is not None else settings.KITE_SECRET
+        self.access_token = access_token if access_token is not None else settings.KITE_ACCESS_TOKEN
         self.base_url = settings.KITE_BASE_URL
         self.last_error: Optional[str] = None
 

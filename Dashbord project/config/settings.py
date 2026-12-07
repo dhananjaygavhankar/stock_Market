@@ -9,12 +9,11 @@ from pathlib import Path
 from dotenv import load_dotenv
 
 project_root = Path(__file__).resolve().parent.parent
+repo_root = project_root.parent
 env_candidates = [
     project_root / ".env",
-    Path("D:/Work/zerodha-mcp/Dashbord project/.env"),
-    Path("D:/Work/zerodha-mcp/.env"),
-    Path("D:/Work/K8s/k8s_Cluster_Agent/.env"),
-    Path(".env")
+    repo_root / ".env",
+    Path(".env"),
 ]
 
 for candidate in env_candidates:
